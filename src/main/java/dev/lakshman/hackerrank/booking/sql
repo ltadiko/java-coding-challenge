@@ -1,0 +1,26 @@
+SELECT
+    CLT.mac_address,
+    COUNT(STRM.client_id) AS streams,
+    SUM(STRM.traffic) AS total_traffic
+FROM clients CLT
+JOIN streams STRM ON STRM.client_id = CLT.id
+-- Filter individual streams to include only 720p or higher
+WHERE REPLACE(STRM.quality, 'p', '')::numeric >= 720
+GROUP BY CLT.mac_address
+ORDER BY total_traffic DESC;
+
+
+SELECT
+    NW.CIDR,
+    COUNT(INS.*) AS INSTANCES,
+    CEIL(AVG(REPLACE(INS.cpu_usage, '%', '')::numeric)) || '%' AS avg_cpu_usage,
+    CEIL(AVG(REPLACE(INS.memory_usage, '%', '')::numeric)) || '%' AS avg_memory_usage,
+    CEIL(AVG(REPLACE(INS.network_usage, '%', '')::numeric)) || '%' AS avg_network_usage
+FROM networks NW
+JOIN INSTANCES INS ON NW.ID = INS.network_id
+WHERE NW.id IN (
+    SELECT DISTINCT network_id
+    FROM instances
+    WHERE REPLACE(cpu_usage, '%', '')::numeric >= 80
+)GROUP BY NW.CIDR , NW.ID
+order by NW.CIDR
